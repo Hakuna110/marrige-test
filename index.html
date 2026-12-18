@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>婚姻适配度评估</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Serif+SC:wght@600;700;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-cream: #f7f3eb;
+      --bg-card: #ffffff;
+      --border-warm: #d8c8b6;
+      --border-accent: #7b4826;
+      --brown-deep: #6b3413;
+      --brown-mid: #8c5330;
+      --brown-soft: #b8987e;
+      --text-main: #2d251e;
+      --text-muted: #7a6f64;
+      --highlight-bg: #fcf6df;
+      --highlight-pill: #fae7a4;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+      background: linear-gradient(180deg, #faf7f1 0%, #f3ece0 100%);
+      color: var(--text-main);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-serif-sc {
+      font-family: 'Noto Serif SC', 'Songti SC', 'STSong', Georgia, serif;
+    }
+
+    .editorial-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-warm);
+      box-shadow: 0 6px 24px -8px rgba(107, 52, 19, 0.08), 0 1px 3px rgba(107, 52, 19, 0.04);
+    }
+
+    .editorial-card-hero {
+      background: var(--bg-card);
+      border: 1.5px solid #967050;
+      box-shadow: 0 10px 30px -10px rgba(107, 52, 19, 0.12), inset 0 0 0 3px #faf6ef;
+    }
+
+    .fade-in {
+      animation: fadeIn 0.25s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .pole-bar-track {
+      background: #efe7dc;
+      height: 6px;
+      border-radius: 9999px;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-[#6b3413] selection:text-white">
+  <main class="w-full max-w-2xl mx-auto px-4 sm:px-6 py-8 sm:py-12 flex-1 flex flex-col">
+
+    <!-- 首页 -->
+    <section id="view-home" class="fade-in flex-1 flex flex-col justify-center">
+      <div class="editorial-card-hero rounded-3xl p-8 sm:p-12 text-center">
+        <span class="inline-block text-xs font-medium tracking-[0.18em] text-[#8c5330] border border-[#e2d4c3] rounded-full px-4 py-1.5 mb-6 bg-[#fcf6df]">
+          自我探索 · 60 题深度评估
+        </span>
+        <h1 class="font-serif-sc text-3xl sm:text-5xl font-bold tracking-tight text-[#6b3413] leading-tight mb-4">
+          婚姻适配度评估
+        </h1>
+        <p class="text-sm sm:text-base text-[#665b50] leading-relaxed max-w-md mx-auto mb-8">
+          通过 60 个当下状态、情景反应与底线核查，帮你清晰区分“主观意愿”与“客观适配度”。
+        </p>
+
+        <div class="bg-[#fcf6df] border border-[#efe2b6] rounded-2xl px-5 py-3.5 mb-8 text-xs sm:text-sm text-[#7a5a2b] flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-5">
+          <span>凭第一直觉作答 · 约需 5 分钟</span>
+          <span class="hidden sm:inline text-[#d8c493]">|</span>
+          <span>支持 1–5 键盘快捷键</span>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-3 justify-center max-w-sm mx-auto">
+          <button id="btn-start" type="button" class="flex-1 bg-[#6b3413] hover:bg-[#57290e] active:scale-[0.99] text-white font-medium py-3.5 px-6 rounded-xl transition cursor-pointer text-sm sm:text-base shadow-sm">
+            开始测评
+          </button>
+          <button id="btn-resume" type="button" class="hidden bg-white hover:bg-[#faf6ef] border border-[#c8b49a] text-[#6b3413] font-medium py-3.5 px-6 rounded-xl transition cursor-pointer text-sm sm:text-base">
+            继续作答 (<span id="resume-count">0</span>/60)
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 答题页 -->
+    <section id="view-quiz" class="hidden fade-in flex-1 flex flex-col max-w-xl w-full mx-auto">
+      <div class="flex items-center justify-between mb-4">
+        <button id="btn-back-home" type="button" class="text-xs font-medium text-[#7a6f64] hover:text-[#6b3413] transition flex items-center gap-1 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          返回首页
+        </button>
+        <span id="quiz-progress-text" class="text-xs font-mono text-[#7a6f64]">1 / 60</span>
+      </div>
+
+      <div class="w-full h-1.5 bg-[#e6ddd0] rounded-full overflow-hidden mb-8">
+        <div id="quiz-progress-bar" class="h-full bg-[#6b3413] transition-all duration-300 rounded-full" style="width: 1.67%"></div>
+      </div>
+
+      <div class="flex-1 flex flex-col justify-center">
+        <div class="editorial-card rounded-3xl p-6 sm:p-8 mb-6">
+          <div class="inline-block text-[11px] font-mono tracking-wider text-[#8c5330] bg-[#fcf6df] border border-[#efe2b6] px-2.5 py-0.5 rounded-full mb-4" id="question-number">Q01</div>
+          <h2 id="question-text" class="text-lg sm:text-xl font-medium text-[#2d251e] leading-relaxed min-h-[4.5rem]">
+            题目加载中...
+          </h2>
+
+          <div id="options-container" class="mt-6 space-y-2.5">
+            <!-- 动态渲染选项 -->
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between gap-3 pt-2">
+        <button id="btn-prev" type="button" class="px-5 py-3 rounded-xl border border-[#d8c8b6] bg-white text-[#5d5247] hover:bg-[#faf6ef] disabled:opacity-40 disabled:cursor-not-allowed text-sm font-medium transition cursor-pointer">
+          上一题
+        </button>
+        <div id="quiz-unanswered-hint" class="text-xs text-[#9c6340] text-center"></div>
+        <button id="btn-next" type="button" class="px-5 py-3 rounded-xl bg-[#6b3413] hover:bg-[#57290e] text-white disabled:opacity-40 disabled:cursor-not-allowed text-sm font-medium transition cursor-pointer">
+          下一题
+        </button>
+      </div>
+    </section>
+
+    <!-- 结果分析页（参考图风格：清晰醒目、卡片分层、少字多图） -->
+    <section id="view-result" class="hidden fade-in space-y-5 pb-8">
+      <!-- 顶部导航 -->
+      <div class="flex items-center justify-between px-1">
+        <button id="btn-result-home" type="button" class="text-xs font-medium text-[#7a6f64] hover:text-[#6b3413] transition flex items-center gap-1 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          返回首页
+        </button>
+        <span class="text-xs tracking-wider text-[#9a8d80]">测评完成</span>
+      </div>
+
+      <!-- 卡片一：核心结果（参考图主卡） -->
+      <div class="editorial-card-hero rounded-2xl p-6 sm:p-8">
+        <div class="text-center pb-5 border-b border-[#ebe2d7]">
+          <div class="text-xs sm:text-sm text-[#8a7d70] tracking-wider mb-2">你的婚姻适配度类型</div>
+          <div id="result-code" class="font-serif-sc text-4xl sm:text-5xl font-black tracking-[0.14em] text-[#6b3413] leading-none mb-2">
+            MMMS
+          </div>
+          <div id="result-code-caption" class="text-[11px] text-[#9b8e80] tracking-wide">
+            六维画像代码 · M偏适婚 / S偏自主
+          </div>
+        </div>
+
+        <!-- 徽章 + 类型名称 + 一句话定位 -->
+        <div class="flex items-center gap-4 pt-5 pb-4">
+          <div id="result-seal" class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#6b3413] text-[#fdfaf5] flex items-center justify-center font-serif-sc text-2xl sm:text-[26px] font-bold shrink-0 shadow-sm">
+            稳
+          </div>
+          <div class="min-w-0">
+            <h2 id="result-category" class="font-serif-sc text-2xl sm:text-[28px] font-bold text-[#6b3413] leading-tight">
+              稳健适婚型
+            </h2>
+            <p id="result-subtitle" class="text-xs sm:text-sm text-[#8a7d70] mt-0.5">
+              主观意愿与客观承压能力整体匹配
+            </p>
+          </div>
+        </div>
+
+        <!-- 精炼摘要 -->
+        <p id="result-summary" class="text-sm sm:text-[15px] text-[#4a4037] leading-relaxed mb-5"></p>
+
+        <!-- 硬约束红线警示（如有） -->
+        <div id="result-hard-alert" class="hidden mb-5 px-4 py-3 rounded-xl bg-rose-50/90 border border-rose-200 text-rose-900 text-xs sm:text-sm leading-relaxed flex items-start gap-2.5">
+          <span class="shrink-0 mt-0.5 w-5 h-5 rounded-full bg-rose-600 text-white text-[11px] font-bold flex items-center justify-center">!</span>
+          <div id="result-hard-alert-text"></div>
+        </div>
+
+        <!-- 双栏淡黄高亮块（完全呼应参考图“核心特质 / 适合方向”） -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="bg-[#fcf6df] border border-[#f2e6bc] rounded-xl p-4 sm:p-5">
+            <h3 class="font-serif-sc text-sm font-bold text-[#6b3413] mb-3">核心特质</h3>
+            <div id="result-traits" class="flex flex-wrap gap-2">
+              <!-- 动态生成圆角标签 -->
+            </div>
+          </div>
+          <div class="bg-[#fcf6df] border border-[#f2e6bc] rounded-xl p-4 sm:p-5">
+            <h3 class="font-serif-sc text-sm font-bold text-[#6b3413] mb-3">行动建议</h3>
+            <ul id="result-advice-short" class="space-y-2 text-xs sm:text-sm text-[#574532] leading-snug">
+              <!-- 动态生成精炼要点 -->
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- 卡片二：维度分析（参考图雷达图 + 双极对比卡） -->
+      <div class="editorial-card rounded-2xl p-6 sm:p-8">
+        <h3 class="font-serif-sc text-xl sm:text-2xl font-bold text-[#6b3413] text-center mb-1">
+          维度分析
+        </h3>
+        <p class="text-[11px] text-[#9a8d80] text-center mb-5">
+          外圈倾向「适婚/承压」· 内圈倾向「自主/独立」
+        </p>
+
+        <!-- SVG 六维雷达图 -->
+        <div class="w-full max-w-[340px] mx-auto mb-6">
+          <svg id="radar-svg" viewBox="0 0 360 300" class="w-full h-auto block" role="img" aria-label="六维婚姻适配度雷达图"></svg>
+        </div>
+
+        <!-- 六维双极得分对比卡片（2列网格） -->
+        <div id="dimension-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- 动态生成 -->
+        </div>
+      </div>
+
+      <!-- 卡片三：关键对照与盲区提示（轻量、分区清晰，不堆积长段） -->
+      <div class="editorial-card rounded-2xl p-6 sm:p-8 space-y-5">
+        <h3 class="font-serif-sc text-lg sm:text-xl font-bold text-[#6b3413]">关键对照与提示</h3>
+
+        <!-- 意愿 vs 适配度可视化对比 -->
+        <div class="bg-[#faf6f0] border border-[#ebe2d7] rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between text-xs font-medium text-[#6b3413]">
+            <span>主观意愿 vs. 客观适配度</span>
+            <span id="gap-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-[#efe7dc] text-[#6b3413]">基本平衡</span>
+          </div>
+          <div class="space-y-2.5 text-xs">
+            <div>
+              <div class="flex justify-between mb-1 text-[#5d5247]">
+                <span>主观意愿（情感 · 功能 · 舆论）</span>
+                <span id="willingness-score" class="font-mono font-semibold text-[#6b3413]">0</span>
+              </div>
+              <div class="pole-bar-track">
+                <div id="willingness-bar" class="h-full bg-[#b0764f] rounded-full transition-all duration-500" style="width: 50%"></div>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between mb-1 text-[#5d5247]">
+                <span>客观适配（代价 · 抗风险 · 边界）</span>
+                <span id="fit-score" class="font-mono font-semibold text-[#6b3413]">0</span>
+              </div>
+              <div class="pole-bar-track">
+                <div id="fit-bar" class="h-full bg-[#6b3413] rounded-full transition-all duration-500" style="width: 50%"></div>
+              </div>
+            </div>
+          </div>
+          <p id="result-gap-text" class="hidden text-xs text-[#665b50] leading-relaxed pt-1 border-t border-[#e8dfd3]"></p>
+        </div>
+
+        <!-- 不婚谈恋爱态度 -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-[#faf6f0] border border-[#ebe2d7] rounded-xl p-4">
+          <div>
+            <div class="text-xs text-[#8a7d70] mb-0.5">对“不婚谈恋爱”的态度</div>
+            <div id="result-dating-attitude" class="text-sm font-medium text-[#2d251e]"></div>
+          </div>
+          <span id="dating-badge" class="self-start sm:self-center shrink-0 text-xs font-medium px-3 py-1 rounded-full bg-[#fae7a4] text-[#6b3413]">
+            开放中立
+          </span>
+        </div>
+
+        <!-- 交叉盲区（如有） -->
+        <div id="result-blindspot-wrap" class="hidden space-y-2.5">
+          <div class="text-xs font-semibold tracking-wider text-[#8c5330]">交叉盲区提示</div>
+          <div id="result-blindspot-list" class="grid grid-cols-1 gap-2.5"></div>
+        </div>
+
+        <!-- 作答一致性提示（如有） -->
+        <div id="result-consistency-alert" class="hidden px-3.5 py-2.5 rounded-xl bg-[#f4efe7] border border-[#e4dacd] text-[#7a6f64] text-xs leading-relaxed">
+          作答一致性提示：你在相似情景题上的作答分差较大，一致性偏低，以上结果仅供参考。
+        </div>
+      </div>
+
+      <!-- 底部操作 -->
+      <div class="flex flex-col sm:flex-row gap-3 pt-1">
+        <button id="btn-copy-result" type="button" class="flex-1 bg-[#6b3413] hover:bg-[#57290e] text-white font-medium py-3.5 px-5 rounded-xl text-sm transition cursor-pointer shadow-sm">
+          复制测评结果
+        </button>
+        <button id="btn-restart" type="button" class="flex-1 bg-white hover:bg-[#faf6ef] border border-[#c8b49a] text-[#6b3413] font-medium py-3.5 px-5 rounded-xl text-sm transition cursor-pointer">
+          重新测评
+        </button>
+      </div>
+      <div id="copy-toast" class="hidden text-center text-xs text-[#6b3413] font-medium py-1">已复制到剪贴板</div>
+    </section>
+  </main>
+
+  <footer class="w-full max-w-2xl mx-auto px-5 py-5 text-center text-xs text-[#9c8f82]">
+    仅供个人探索与决策参考
+  </footer>
+
+  <script>
+    const DIMENSIONS = [
+      { id: 1, name: '情感联结需求', short: '情感联结', weight: 0.15, mLabel: '渴望陪伴', sLabel: '享受独处' },
+      { id: 2, name: '现实功能预期', short: '现实功能', weight: 0.12, mLabel: '期待协同', sLabel: '独立兜底' },
+      { id: 3, name: '婚姻代价耐受度', short: '代价耐受', weight: 0.25, mLabel: '接纳磨合', sLabel: '捍卫自由' },
+      { id: 4, name: '个人抗风险底盘', short: '抗风险底盘', weight: 0.20, mLabel: '渴望互助', sLabel: '底盘稳健' },
+      { id: 5, name: '情绪与边界适配', short: '情绪边界', weight: 0.20, mLabel: '韧性包容', sLabel: '高敏重界' },
+      { id: 6, name: '外界舆论耐受', short: '舆论耐受', weight: 0.08, mLabel: '受环境推', sLabel: '主见钝感' }
+    ];
+
+    const QUESTIONS = [
+      // 第1-12题：日常轻感受切入
+      { id: 1, dim: 1, side: 'M', type: 'likert', text: '下班回到家长期没人互动时，我容易感到冷清和情绪低落。' },
+      { id: 2, dim: 2, side: 'S', type: 'likert', text: '普通婚姻往往是“两人赚三人花”，未必能带来经济上的净收益。' },
+      { id: 3, dim: 4, side: 'S', type: 'likert', text: '我的职业规划清晰，收入和核心技能未来还有稳定的增长空间。' },
+      { id: 4, dim: 5, side: 'M', type: 'likert', text: '遇到亲密关系矛盾，我通常沟通完就能翻篇，较少长期自我怀疑。' },
+      { id: 5, dim: 6, side: 'S', type: 'likert', text: '我能清晰区分“别人的看法”和“自己的日子”，不会为堵别人的嘴结婚。' },
+      { id: 6, dim: 3, side: 'M', type: 'likert', text: '在长期关系里，我愿意在个人时间、消费和部分决策上做出合理让渡。' },
+      { id: 7, dim: 1, side: 'S', type: 'likert', text: '我很享受独居的节奏，长时间和人待在一起反而会感到疲惫。' },
+      { id: 8, dim: 2, side: 'M', type: 'likert', text: '两个人共同分担固定开支和风险，比单人承担更有缓冲空间。' },
+      { id: 9, dim: 4, side: 'M', type: 'likert', text: '以我目前的职业上升通道，单靠自己很难短期内突破现有的收入和圈层。' },
+      { id: 10, dim: 5, side: 'S', type: 'likert', text: '在金钱上我有较强的边界感，只有花自己完全掌控的钱才觉得踏实。' },
+      { id: 11, dim: 6, side: 'M', type: 'likert', text: '被亲戚追问婚恋或听见同事议论单身，我会感到明显的焦虑和被审视感。' },
+      { id: 12, dim: 3, side: 'S', type: 'likert', text: '如果每天都要迁就另一个人的作息、饮食和习惯，我会很快感到透支窒息。' },
+
+      // 第13-30题：核心认知·现实与代价
+      { id: 13, dim: 1, side: 'S', type: 'likert', tag: 'consistency', text: '遇到情绪低谷或生活难题，我习惯自己消化解决，不习惯向他人求助。' },
+      { id: 14, dim: 2, side: 'M', type: 'likert', text: '我认为稳定的婚姻能带来更清晰的社会身份与生活体面感。' },
+      { id: 15, dim: 4, side: 'S', type: 'likert', text: '原生家庭目前不会给我带来额外的经济拖累，我能自由支配自己的收入。' },
+      { id: 16, dim: 5, side: 'M', type: 'likert', text: '在双方认可的家庭预算内使用共同资金，我能坦然接受，不会有心理负担。' },
+      { id: 17, dim: 6, side: 'S', type: 'likert', text: '我身边有状态很好的单身榜样，不会因为未婚觉得自己是“异类”。' },
+      { id: 18, dim: 3, side: 'M', type: 'likert', text: '当关系褪去激情进入平淡日常，我依然能感到安稳并愿意经营。' },
+      { id: 19, dim: 1, side: 'M', type: 'likert', text: '遇到生病或重大变故时，我内心渴望有紧密绑定的伴侣一起分担。' },
+      { id: 20, dim: 2, side: 'S', type: 'likert', text: '如果伴侣失业半年且暂无起色，我更倾向于认为这是婚姻带来的额外拖累。' },
+      { id: 21, dim: 4, side: 'M', type: 'likert', text: '盘点现有储备，若遇到半年以上失业或大病，我一个人扛会比较吃力。' },
+      { id: 22, dim: 5, side: 'S', type: 'likert', text: '伴侣一点敷衍的态度，就能让我焦虑委屈、反复复盘自己的问题。' },
+      { id: 23, dim: 6, side: 'M', type: 'likert', text: '看到父母因为我的婚事发愁叹气，我会感到愧疚，常想要不要妥协一下。' },
+      { id: 24, dim: 3, side: 'S', type: 'likert', text: '我担心生育会带来不可逆的身体损耗、职业中断和生活质量下降。' },
+      { id: 25, dim: 1, side: 'M', type: 'likert', text: '看到身边人节假日家庭团聚，我会产生“想有个自己的家”的触动。' },
+      { id: 26, dim: 2, side: 'M', type: 'likert', text: '假如伴侣因行业波动暂时收入下降，只要态度积极，我愿意一起降低消费标准共渡难关。' },
+      { id: 27, dim: 4, side: 'M', type: 'likert', text: '我的原生家庭无法提供经济或照料上的托举，甚至未来可能需要我反哺支持。' },
+      { id: 28, dim: 5, side: 'M', type: 'likert', text: '面对伴侣家人的不合理要求，我能温和坚定守住边界，同时不影响夫妻感情。' },
+      { id: 29, dim: 6, side: 'M', type: 'likert', text: '我所处的环境里几乎人人都按部就班成家，这种氛围让我很难顶住压力。' },
+      { id: 30, dim: 3, side: 'M', type: 'likert', text: '若双方达成共识，我可以接受生育带来的生活节奏与职业阶段调整。' },
+
+      // 第31-42题：深层认知·情绪与长远预期
+      { id: 31, dim: 1, side: 'S', type: 'likert', text: '挚友、家人或兴趣社群一样能给我足够的情感支撑，未必非要伴侣。' },
+      { id: 32, dim: 2, side: 'S', type: 'likert', text: '我认为靠婚姻很难实现阶层跃升，反而可能拉低现有的生活质量。' },
+      { id: 33, dim: 4, side: 'S', type: 'likert', text: '结合储蓄、保险和现金流，就算单人面对突发风险我也有基本兜底能力。' },
+      { id: 34, dim: 5, side: 'S', type: 'likert', text: '面对伴侣家人或亲戚的微妙评价，我极易往心里去，会因此内耗好几天。' },
+      { id: 35, dim: 6, side: 'S', type: 'likert', text: '在婚恋大事上我边界清晰，不会为了安抚长辈情绪而勉强自己。' },
+      { id: 36, dim: 3, side: 'S', type: 'likert', text: '一想到婚后家务琐事大概率由一方承担更多，我就会感到疲惫与不公。' },
+      { id: 37, dim: 1, side: 'M', type: 'likert', text: '对我而言，拥有长期稳定的伴侣关系，是情感满足的重要来源。' },
+      { id: 38, dim: 2, side: 'M', type: 'likert', text: '只要伴侣人品稳、三观合，婚姻在一方遭遇低谷时确实能提供现实支持。' },
+      { id: 39, dim: 4, side: 'M', type: 'likert', text: '回顾独自应对租房、就医、工作危机的经历，我常常觉得一个人撑着非常疲惫。' },
+      { id: 40, dim: 5, side: 'M', type: 'likert', text: '我清楚人性有弱点，但做好底线保护的前提下，依然愿意对亲密关系保持信任与投入。' },
+      { id: 41, dim: 6, side: 'S', type: 'likert', text: '我很清楚“为了合群或躲闲话而结婚”这笔账不划算，外界评价很难左右我的最终决定。' },
+      { id: 42, dim: 3, side: 'S', type: 'likert', text: '我很难接受婚姻中存在感情变淡、貌合神离甚至背叛的可能性。' },
+
+      // 第43-46题：情景行为题
+      { id: 43, dim: 5, side: 'S', type: 'likert', tag: 'scene', text: '伴侣连续一周加班晚归、几乎没有交流，我会觉得被忽视，陷入情绪内耗。' },
+      { id: 44, dim: 3, side: 'S', type: 'likert', tag: 'scene', text: '伴侣父母对我们的生活安排指手画脚，我会感到非常难受且难以处理。' },
+      { id: 45, dim: 2, side: 'M', type: 'likert', tag: 'scene', text: '伴侣因行业波动暂时收入下降一半，我愿意主动调整开支、一起共渡难关。' },
+      { id: 46, dim: 4, side: 'S', type: 'likert', tag: 'scene', text: '遇到突发的大额支出或工作变动，我第一反应是自己想办法解决，不会先考虑找伴侣帮忙。' },
+
+      // 第47-56题：收尾认知·专项态度
+      { id: 47, dim: 1, side: 'S', type: 'likert', text: '我认为孤独是人生常态，哪怕结婚也无法从根本上解决孤独。' },
+      { id: 48, dim: 2, side: 'S', type: 'likert', text: '养老可以靠储蓄、保险和专业服务，不一定非要绑定伴侣或子女。' },
+      { id: 49, dim: 4, side: 'S', type: 'likert', text: '我正处于渴望个人突破的阶段，不希望过早被固定家庭节奏限制脚步。' },
+      { id: 50, dim: 5, side: 'S', type: 'likert', text: '我对亲密关系的长期稳定性偏悲观，很难完全信任一个人不会变心。' },
+      { id: 51, dim: 6, side: 'S', type: 'likert', text: '随着阅历增长，我越来越清楚自己想要什么，对外界评价越来越钝感。' },
+      { id: 52, dim: 1, side: 'S', type: 'likert', tag: 'consistency', text: '生活里出现突发麻烦时，我第一反应是靠自己扛过去，很少指望通过亲密关系求助。' },
+      { id: 53, dim: 0, side: 'X', type: 'likert', tag: 'dating_s', text: '我认为“只谈恋爱不结婚”是可行的生活方式，亲密关系不需要一纸婚书证明。' },
+      { id: 54, dim: 0, side: 'X', type: 'likert', tag: 'dating_m', text: '长期亲密关系需要明确的制度归属感，不以结婚为前提的恋爱缺乏确定性。' },
+      { id: 55, dim: 3, side: 'S', type: 'likert', text: '哪怕只是阶段性收入低于伴侣而导致话语权变弱，我也很难接受这种不平衡感。' },
+      { id: 56, dim: 2, side: 'M', type: 'likert', text: '在现实生活里，拥有常规家庭结构，往往能省去不少沟通解释和社交摩擦的麻烦。' },
+
+      // 第57-60题：底线核查·硬约束
+      { id: 57, dim: 0, side: 'X', type: 'boolean', tag: 'hard_1', text: '我100%确定不想生育孩子，且绝不接受妥协（或无法接受伴侣有生育要求）。' },
+      { id: 58, dim: 0, side: 'X', type: 'boolean', tag: 'hard_2', text: '我完全无法接受在关系中处于经济低位，且短期内我的收入很难有明显提升。' },
+      { id: 59, dim: 0, side: 'X', type: 'boolean', tag: 'hard_3', text: '我在过往亲密关系中的情绪内耗非常严重，已经明显影响到正常的工作与生活。' },
+      { id: 60, dim: 0, side: 'X', type: 'boolean', tag: 'hard_4', text: '我目前有非常强烈的事业或自我实现目标，进入婚育会彻底打断我的人生节奏。' }
+    ];
+
+    const SCALE_OPTIONS = [
+      { value: 5, label: '非常同意' },
+      { value: 4, label: '比较同意' },
+      { value: 3, label: '不确定' },
+      { value: 2, label: '比较不同意' },
+      { value: 1, label: '完全不同意' }
+    ];
+
+    const BOOL_OPTIONS = [
+      { value: 1, label: '是（完全符合我的情况）' },
+      { value: 0, label: '否（不符合或可以协商）' }
+    ];
+
+    const STORAGE_KEY = 'marriage_assessment_v3';
+
+    let state = {
+      view: 'home',
+      currentIndex: 0,
+      answers: {}
+    };
+
+    function loadSavedState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed.answers === 'object') {
+            state.answers = parsed.answers || {};
+            state.currentIndex = typeof parsed.currentIndex === 'number'
+              ? Math.min(Math.max(parsed.currentIndex, 0), QUESTIONS.length - 1)
+              : 0;
+          }
+        }
+      } catch (e) {}
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          answers: state.answers,
+          currentIndex: state.currentIndex
+        }));
+      } catch (e) {}
+    }
+
+    function switchView(viewName) {
+      state.view = viewName;
+      document.getElementById('view-home').classList.add('hidden');
+      document.getElementById('view-quiz').classList.add('hidden');
+      document.getElementById('view-result').classList.add('hidden');
+      document.getElementById(`view-${viewName}`).classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (viewName === 'home') updateHomeButtons();
+      if (viewName === 'quiz') renderQuestion();
+      if (viewName === 'result') renderResult();
+    }
+
+    function updateHomeButtons() {
+      const answeredCount = Object.keys(state.answers).length;
+      const resumeBtn = document.getElementById('btn-resume');
+      const startBtn = document.getElementById('btn-start');
+      if (answeredCount > 0 && answeredCount < QUESTIONS.length) {
+        resumeBtn.classList.remove('hidden');
+        resumeBtn.innerHTML = `继续作答 (<span id="resume-count">${answeredCount}</span>/60)`;
+        startBtn.textContent = '重新开始';
+      } else if (answeredCount === QUESTIONS.length) {
+        resumeBtn.classList.remove('hidden');
+        resumeBtn.textContent = '查看上次结果';
+        startBtn.textContent = '重新测评';
+      } else {
+        resumeBtn.classList.add('hidden');
+        startBtn.textContent = '开始测评';
+      }
+    }
+
+    function renderQuestion() {
+      const q = QUESTIONS[state.currentIndex];
+      const numStr = String(state.currentIndex + 1).padStart(2, '0');
+
+      document.getElementById('quiz-progress-text').textContent = `${state.currentIndex + 1} / ${QUESTIONS.length}`;
+      document.getElementById('quiz-progress-bar').style.width = `${((state.currentIndex + 1) / QUESTIONS.length) * 100}%`;
+      document.getElementById('question-number').textContent = q.type === 'boolean' ? `Q${numStr} · 底线核查` : `Q${numStr}`;
+      document.getElementById('question-text').textContent = q.text;
+
+      const selectedVal = state.answers[q.id];
+      const container = document.getElementById('options-container');
+      container.innerHTML = '';
+
+      const opts = q.type === 'boolean' ? BOOL_OPTIONS : SCALE_OPTIONS;
+      opts.forEach((opt, idx) => {
+        const isSelected = selectedVal === opt.value;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `w-full text-left px-4 py-3.5 rounded-xl border transition flex items-center justify-between cursor-pointer ${
+          isSelected
+            ? 'border-[#6b3413] bg-[#6b3413] text-white shadow-sm'
+            : 'border-[#e0d3c3] bg-white hover:bg-[#fcf6df]/60 hover:border-[#b8987e] text-[#3a3027]'
+        }`;
+        btn.innerHTML = `
+          <span class="text-sm sm:text-base font-medium">${opt.label}</span>
+          <span class="text-xs font-mono ${isSelected ? 'text-[#f2dfc4]' : 'text-[#a39485]'}">${idx + 1}</span>
+        `;
+        btn.addEventListener('click', () => selectOption(q.id, opt.value));
+        container.appendChild(btn);
+      });
+
+      const prevBtn = document.getElementById('btn-prev');
+      const nextBtn = document.getElementById('btn-next');
+      prevBtn.disabled = state.currentIndex === 0;
+
+      const isLast = state.currentIndex === QUESTIONS.length - 1;
+      const answeredCount = Object.keys(state.answers).length;
+      nextBtn.textContent = isLast
+        ? (answeredCount === QUESTIONS.length ? '查看结果分析' : '完成并查看结果')
+        : '下一题';
+      nextBtn.disabled = selectedVal === undefined;
+
+      const hint = document.getElementById('quiz-unanswered-hint');
+      hint.textContent = (isLast && answeredCount < QUESTIONS.length)
+        ? `还有 ${QUESTIONS.length - answeredCount} 题未作答`
+        : '';
+    }
+
+    let advanceTimer = null;
+    function selectOption(qId, value) {
+      if (advanceTimer) clearTimeout(advanceTimer);
+      state.answers[qId] = value;
+      saveState();
+      renderQuestion();
+
+      if (state.currentIndex < QUESTIONS.length - 1) {
+        advanceTimer = setTimeout(() => {
+          state.currentIndex++;
+          saveState();
+          renderQuestion();
+        }, 180);
+      }
+    }
+
+    function computeScores() {
+      const dimResults = DIMENSIONS.map(dim => {
+        const dimQs = QUESTIONS.filter(q => q.dim === dim.id);
+        let mScore = 0;
+        let sScore = 0;
+        let mCount = 0;
+        let sCount = 0;
+        dimQs.forEach(q => {
+          const val = state.answers[q.id] !== undefined ? state.answers[q.id] : 3;
+          if (q.side === 'M') {
+            mScore += val;
+            mCount++;
+          } else {
+            sScore += val;
+            sCount++;
+          }
+        });
+
+        const diff = mScore - sScore;
+        const maxPossible = (mCount + sCount) * 2.5;
+        // 归一化到 0–100（50 为中立），便于雷达图展示
+        const normPct = Math.max(8, Math.min(96, Math.round(50 + (diff / Math.max(maxPossible, 10)) * 45)));
+
+        let pole = 'X';
+        let strength = '中立平衡';
+        if (diff >= 8) {
+          pole = 'M';
+          strength = '明显偏适婚';
+        } else if (diff >= 3) {
+          pole = 'M';
+          strength = '轻微偏适婚';
+        } else if (diff <= -8) {
+          pole = 'S';
+          strength = '明显偏自主';
+        } else if (diff <= -3) {
+          pole = 'S';
+          strength = '轻微偏自主';
+        }
+        return { ...dim, mScore, sScore, diff, normPct, pole, strength };
+      });
+
+      const weightedDiff = dimResults.reduce((acc, d) => acc + d.diff * d.weight, 0);
+      const sDimNames = dimResults.filter(r => r.pole === 'S').map(r => r.short);
+      const mDimNames = dimResults.filter(r => r.pole === 'M').map(r => r.short);
+
+      // 生成六维画像代码
+      const code = dimResults.map(d => d.pole === 'M' ? 'M' : (d.pole === 'S' ? 'S' : 'X')).join('');
+
+      // 硬约束红线核查（57-60）
+      const hardReasons = [];
+      if (state.answers[57] === 1) hardReasons.push('100% 确定不生育且绝不妥协');
+      if (state.answers[58] === 1) hardReasons.push('完全无法接受关系中的经济低位');
+      if (state.answers[59] === 1) hardReasons.push('过往亲密关系内耗已严重影响生活');
+      if (state.answers[60] === 1) hardReasons.push('强烈的事业或自我实现节奏不想被打断');
+
+      // 一致性校验（Q13 vs Q52）
+      const q13 = state.answers[13] || 3;
+      const q52 = state.answers[52] || 3;
+      const lowConsistency = Math.abs(q13 - q52) > 2;
+
+      const dim1 = dimResults.find(d => d.id === 1);
+      const dim2 = dimResults.find(d => d.id === 2);
+      const dim3 = dimResults.find(d => d.id === 3);
+      const dim4 = dimResults.find(d => d.id === 4);
+      const dim5 = dimResults.find(d => d.id === 5);
+      const dim6 = dimResults.find(d => d.id === 6);
+
+      // 主观意愿（维1+维2+维6） vs 客观适配（维3+维4+维5）
+      const willingnessAvg = (dim1.diff + dim2.diff + dim6.diff) / 3;
+      const fitAvg = (dim3.diff + dim4.diff + dim5.diff) / 3;
+      const willingnessPct = Math.max(8, Math.min(96, Math.round(50 + willingnessAvg * 3.5)));
+      const fitPct = Math.max(8, Math.min(96, Math.round(50 + fitAvg * 3.5)));
+
+      let gapBadge = '基本平衡';
+      let gapText = '';
+      if (willingnessAvg - fitAvg >= 4) {
+        gapBadge = '意愿高于适配';
+        gapText = '你对婚姻的渴望或外部推力高于当下耐受能力，贸然进入易委屈后悔，建议先提升个人韧性或降低期待。';
+      } else if (fitAvg - willingnessAvg >= 4) {
+        gapBadge = '适配高于意愿';
+        gapText = '你客观上具备适配婚姻的韧性与条件，但主观结婚意愿不强，不必因“条件合适”而勉强自己。';
+      }
+
+      let category = '';
+      let seal = '稳';
+      let subtitle = '';
+      let summary = '';
+      const adviceList = [];
+
+      if (hardReasons.length >= 2) {
+        category = '建议优先暂缓结婚';
+        seal = '缓';
+        subtitle = '命中多项核心硬约束 · 宜先稳自身节奏';
+        summary = '你命中了多项婚姻核心硬约束，现阶段进入婚姻的内耗与风险高于收益，更适合先按自己的节奏生活。';
+        adviceList.push('专注事业成长、应急金与支持圈，底盘越稳选择越自由。');
+        adviceList.push('不必因年龄或外界催促设死期限，等你觉得“可以接受”再考虑。');
+      } else if (weightedDiff >= 6) {
+        category = '稳健适婚型';
+        seal = '稳';
+        subtitle = '需求明确 · 承压与磨合能力较强';
+        summary = '你对陪伴有明确需求，也接得住日常磨合与现实压力，婚姻整体适合你。';
+        adviceList.push('选人看低谷：看对方吵架能否沟通，财务、家务和父母边界是否讲理。');
+        adviceList.push('底线前置：生育、居住地、财务分工领证前聊透。');
+      } else if (weightedDiff >= 2.5) {
+        category = '有条件偏婚型';
+        seal = '偏';
+        const focus = sDimNames.length ? sDimNames.join('、') : '个人边界';
+        subtitle = `整体适婚 · 「${focus}」有明确底线`;
+        summary = `你整体适合婚姻，但在「${focus}」上有清晰底线，不能无条件将就。`;
+        adviceList.push(`列出「${focus}」最难忍的具体场景，接触时直接对表筛选。`);
+        adviceList.push('自然保留独处习惯与消费观，看对方是否真正尊重。');
+      } else if (weightedDiff <= -6) {
+        category = '笃定自主型';
+        seal = '独';
+        subtitle = '高度自洽 · 单身幸福感上限更高';
+        summary = '你在精神和现实上都更偏自洽，看重边界与自由，单身对你的幸福感上限更高。';
+        adviceList.push('扎牢兜底：配齐医疗重疾险，留足应急金并长期储蓄养老钱。');
+        adviceList.push('经营支持圈：维护知心好友与长期爱好，别活成孤岛。');
+      } else if (weightedDiff <= -2.5) {
+        category = '有条件不婚型';
+        seal = '慎';
+        const focus = mDimNames.length ? mDimNames.join('、') : '陪伴与分担';
+        subtitle = `独立自洽 · 「${focus}」上偶有动摇`;
+        summary = `你一个人过得不错，只是在「${focus}」上还有些不踏实，因此偶尔动摇。`;
+        adviceList.push('先补局部短板：缺安全感就攒钱买保险，怕催婚就少聊私事。');
+        adviceList.push('把单身当默认：遇上不消耗你、相处更开心的人再考虑破例。');
+      } else {
+        category = '中间摇摆型';
+        seal = '衡';
+        subtitle = '兼具双向需求 · 现阶段不急选边';
+        summary = '你既想要陪伴或分担，又抗拒代价与捆绑，现阶段不急着强行选边。';
+        adviceList.push('先攒底气：专注工作涨薪与储蓄，手头宽裕才有选择权。');
+        adviceList.push('低成本试错：多见真实的人，分清哪些顾虑是真的。');
+      }
+
+      if (hardReasons.length === 1) {
+        adviceList.unshift(`核心提醒：命中「${hardReasons[0]}」，择偶务必优先核对。`);
+      }
+
+      // 核心特质标签（最多5枚，动态来自各维度）
+      const traits = [];
+      if (dim1.pole === 'M') traits.push('渴望情感陪伴');
+      else if (dim1.pole === 'S') traits.push('享受独处自洽');
+      if (dim2.pole === 'M') traits.push('看重协同分担');
+      else if (dim2.pole === 'S') traits.push('强调经济独立');
+      if (dim3.pole === 'M') traits.push('愿为关系让渡');
+      else if (dim3.pole === 'S') traits.push('看重个人自由');
+      if (dim4.pole === 'S') traits.push('抗风险底盘稳');
+      else if (dim4.pole === 'M') traits.push('渴望现实互助');
+      if (dim5.pole === 'M') traits.push('情绪韧性较好');
+      else if (dim5.pole === 'S') traits.push('高敏重边界');
+      if (dim6.pole === 'S') traits.push('外界评价钝感');
+      else if (dim6.pole === 'M') traits.push('易受环境推力');
+      if (traits.length < 3) traits.push('审慎权衡', '理性自省');
+
+      // 不婚谈恋爱态度
+      const datingS = state.answers[53] || 3;
+      const datingM = state.answers[54] || 3;
+      const datingDiff = datingS - datingM;
+      let datingBadge = '开放中立';
+      let datingAttitude = '';
+      if (datingDiff >= 2) {
+        datingBadge = '支持不婚恋爱';
+        datingAttitude = '看重当下契合与各自自由，不一定需要婚书证明。';
+      } else if (datingDiff <= -2) {
+        datingBadge = '倾向结婚前提';
+        datingAttitude = '长期亲密关系需要明确归属感与确定性。';
+      } else {
+        datingBadge = '开放中立';
+        datingAttitude = '不提前设死框子，结不结婚取决于对方是谁。';
+      }
+
+      // 交叉盲区检测
+      const blindspots = [];
+      if (dim1.diff >= 3 && dim5.diff <= -3) {
+        blindspots.push({ title: '高情感需求 × 低情绪耐受', desc: '渴望亲密陪伴但容易内耗受伤，适合低浓度、高边界的相处模式。' });
+      }
+      if (dim4.diff >= 3 && dim2.diff >= 3) {
+        blindspots.push({ title: '低抗风险底盘 × 高功能期待', desc: '期待靠婚姻兜底，若期待高于现实，婚后易感到失望失衡。' });
+      }
+      if (dim6.diff >= 3 && dim3.diff <= -3) {
+        blindspots.push({ title: '高舆论压力 × 低代价耐受', desc: '当前动摇更多来自外界催促，为堵别人嘴而结婚的后悔概率极高。' });
+      }
+      const q45 = state.answers[45] || 3;
+      const q12 = state.answers[12] || 3;
+      if (q45 >= 4 && (dim3.diff <= -3 || q12 >= 4)) {
+        blindspots.push({ title: '高安稳偏好 × 低边界耐受', desc: '向往安稳又不想失去自我，适合边界感强、尊重独立空间的伴侣。' });
+      }
+      if (dim2.diff >= 3 && dim3.diff <= -3) {
+        blindspots.push({ title: '高体面期待 × 低生育耐受', desc: '期待常规身份体面但抗拒生育代价，容易陷入现实两难。' });
+      }
+
+      return {
+        code,
+        category,
+        seal,
+        subtitle,
+        summary,
+        traits: traits.slice(0, 5),
+        dimResults,
+        hardReasons,
+        lowConsistency,
+        willingnessAvg: Math.round(willingnessAvg * 10) / 10,
+        fitAvg: Math.round(fitAvg * 10) / 10,
+        willingnessPct,
+        fitPct,
+        gapBadge,
+        gapText,
+        datingBadge,
+        datingAttitude,
+        blindspots,
+        adviceList
+      };
+    }
+
+    function renderRadarChart(dimResults) {
+      const svg = document.getElementById('radar-svg');
+      const cx = 180;
+      const cy = 148;
+      const maxR = 96;
+      const levels = 4;
+      const count = dimResults.length;
+
+      const angleOf = (i) => (-Math.PI / 2) + (i * 2 * Math.PI) / count;
+      const pointAt = (i, r) => [cx + r * Math.cos(angleOf(i)), cy + r * Math.sin(angleOf(i))];
+
+      let html = '';
+
+      // 同心六边形网格
+      for (let l = 1; l <= levels; l++) {
+        const r = (maxR * l) / levels;
+        const pts = dimResults.map((_, i) => pointAt(i, r).map(n => n.toFixed(1)).join(',')).join(' ');
+        html += `<polygon points="${pts}" fill="none" stroke="${l === 2 ? '#d6c5b3' : '#e8dfd4'}" stroke-width="${l === 2 ? '1.1' : '0.9'}" ${l === 2 ? 'stroke-dasharray="3 3"' : ''} />`;
+      }
+
+      // 轴线
+      dimResults.forEach((_, i) => {
+        const [x, y] = pointAt(i, maxR);
+        html += `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#e4d8ca" stroke-width="0.9" />`;
+      });
+
+      // 数据多边形
+      const dataPts = dimResults.map((d, i) => pointAt(i, (d.normPct / 100) * maxR));
+      const dataPoly = dataPts.map(p => p.map(n => n.toFixed(1)).join(',')).join(' ');
+      html += `<polygon points="${dataPoly}" fill="rgba(164, 98, 56, 0.28)" stroke="#7c3e18" stroke-width="2" stroke-linejoin="round" />`;
+
+      // 数据点圆点
+      dataPts.forEach(([x, y]) => {
+        html += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.6" fill="#6b3413" stroke="#ffffff" stroke-width="1.3" />`;
+      });
+
+      // 标签
+      dimResults.forEach((d, i) => {
+        const angle = angleOf(i);
+        const labelR = maxR + 28;
+        const [lx, ly] = pointAt(i, labelR);
+        const cos = Math.cos(angle);
+        let anchor = 'middle';
+        if (cos > 0.25) anchor = 'start';
+        else if (cos < -0.25) anchor = 'end';
+        const dy = Math.sin(angle) > 0.7 ? 10 : (Math.sin(angle) < -0.7 ? -2 : 4);
+        html += `<text x="${lx.toFixed(1)}" y="${(ly + dy).toFixed(1)}" text-anchor="${anchor}" font-size="11.5" font-weight="600" fill="#5e4b3c">${d.short}</text>`;
+      });
+
+      svg.innerHTML = html;
+    }
+
+    function renderResult() {
+      const res = computeScores();
+
+      document.getElementById('result-code').textContent = res.code;
+      document.getElementById('result-seal').textContent = res.seal;
+      document.getElementById('result-category').textContent = res.category;
+      document.getElementById('result-subtitle').textContent = res.subtitle;
+      document.getElementById('result-summary').textContent = res.summary;
+
+      // 硬约束提示
+      const hardEl = document.getElementById('result-hard-alert');
+      if (res.hardReasons.length > 0) {
+        hardEl.classList.remove('hidden');
+        document.getElementById('result-hard-alert-text').innerHTML =
+          `<strong>核心硬约束命中：</strong>${res.hardReasons.join('；')}。`;
+      } else {
+        hardEl.classList.add('hidden');
+      }
+
+      // 核心特质标签
+      document.getElementById('result-traits').innerHTML = res.traits
+        .map(t => `<span class="inline-block text-xs font-medium bg-[#fae7a4] text-[#6b3413] px-3 py-1 rounded-full">${t}</span>`)
+        .join('');
+
+      // 精炼建议要点
+      document.getElementById('result-advice-short').innerHTML = res.adviceList
+        .slice(0, 3)
+        .map(a => `<li class="flex items-start gap-2"><span class="text-[#b0764f] font-bold">·</span><span>${a}</span></li>`)
+        .join('');
+
+      // 六维雷达图
+      renderRadarChart(res.dimResults);
+
+      // 双极对比卡片（参考图底部卡片风格）
+      document.getElementById('dimension-grid').innerHTML = res.dimResults.map(d => {
+        const mWin = d.diff > 0;
+        const sWin = d.diff < 0;
+        return `
+          <div class="bg-[#faf6f0] border border-[#ebe2d7] rounded-xl px-4 py-3">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[11px] text-[#8a7d70] font-medium">${d.name}</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-[#efe7dc] text-[#7a6452]">${d.strength}</span>
+            </div>
+            <div class="flex items-center justify-between gap-2 text-sm">
+              <div class="${mWin ? 'font-bold text-[#6b3413]' : 'text-[#9b8f84]'}">
+                ${d.mLabel} <span class="font-mono ml-0.5">${d.mScore}</span>
+              </div>
+              <span class="text-[#d6c9ba] select-none">|</span>
+              <div class="${sWin ? 'font-bold text-[#6b3413]' : 'text-[#9b8f84]'} text-right">
+                ${d.sLabel} <span class="font-mono ml-0.5">${d.sScore}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // 意愿 vs 适配度对照
+      document.getElementById('gap-badge').textContent = res.gapBadge;
+      document.getElementById('willingness-score').textContent = res.willingnessAvg > 0 ? `+${res.willingnessAvg}` : res.willingnessAvg;
+      document.getElementById('fit-score').textContent = res.fitAvg > 0 ? `+${res.fitAvg}` : res.fitAvg;
+      document.getElementById('willingness-bar').style.width = `${res.willingnessPct}%`;
+      document.getElementById('fit-bar').style.width = `${res.fitPct}%`;
+      const gapEl = document.getElementById('result-gap-text');
+      if (res.gapText) {
+        gapEl.classList.remove('hidden');
+        gapEl.textContent = res.gapText;
+      } else {
+        gapEl.classList.add('hidden');
+      }
+
+      // 不婚谈恋爱态度
+      document.getElementById('dating-badge').textContent = res.datingBadge;
+      document.getElementById('result-dating-attitude').textContent = res.datingAttitude;
+
+      // 交叉盲区提示
+      const bsWrap = document.getElementById('result-blindspot-wrap');
+      const bsList = document.getElementById('result-blindspot-list');
+      if (res.blindspots.length > 0) {
+        bsWrap.classList.remove('hidden');
+        bsList.innerHTML = res.blindspots.map(b => `
+          <div class="bg-[#fcf6df]/70 border border-[#efe2b6] rounded-xl px-4 py-2.5 text-xs sm:text-sm leading-relaxed">
+            <span class="font-semibold text-[#6b3413]">${b.title}：</span>
+            <span class="text-[#5a4a3a]">${b.desc}</span>
+          </div>
+        `).join('');
+      } else {
+        bsWrap.classList.add('hidden');
+      }
+
+      // 一致性提示
+      const consEl = document.getElementById('result-consistency-alert');
+      if (res.lowConsistency) consEl.classList.remove('hidden');
+      else consEl.classList.add('hidden');
+    }
+
+    // Event bindings
+    document.getElementById('btn-start').addEventListener('click', () => {
+      state.answers = {};
+      state.currentIndex = 0;
+      saveState();
+      switchView('quiz');
+    });
+
+    document.getElementById('btn-resume').addEventListener('click', () => {
+      const answeredCount = Object.keys(state.answers).length;
+      if (answeredCount === QUESTIONS.length) {
+        switchView('result');
+      } else {
+        const firstUnanswered = QUESTIONS.findIndex(q => state.answers[q.id] === undefined);
+        state.currentIndex = firstUnanswered !== -1 ? firstUnanswered : 0;
+        switchView('quiz');
+      }
+    });
+
+    document.getElementById('btn-back-home').addEventListener('click', () => switchView('home'));
+    document.getElementById('btn-result-home').addEventListener('click', () => switchView('home'));
+
+    document.getElementById('btn-prev').addEventListener('click', () => {
+      if (state.currentIndex > 0) {
+        state.currentIndex--;
+        saveState();
+        renderQuestion();
+      }
+    });
+
+    document.getElementById('btn-next').addEventListener('click', () => {
+      const q = QUESTIONS[state.currentIndex];
+      if (state.answers[q.id] === undefined) return;
+      if (state.currentIndex < QUESTIONS.length - 1) {
+        state.currentIndex++;
+        saveState();
+        renderQuestion();
+      } else {
+        const firstUnanswered = QUESTIONS.findIndex(item => state.answers[item.id] === undefined);
+        if (firstUnanswered !== -1) {
+          state.currentIndex = firstUnanswered;
+          saveState();
+          renderQuestion();
+        } else {
+          switchView('result');
+        }
+      }
+    });
+
+    document.getElementById('btn-restart').addEventListener('click', () => {
+      state.answers = {};
+      state.currentIndex = 0;
+      saveState();
+      switchView('quiz');
+    });
+
+    document.getElementById('btn-copy-result').addEventListener('click', () => {
+      const res = computeScores();
+      const lines = [
+        `【婚姻适配度评估】`,
+        `画像代码：${res.code} ｜ 结果：${res.category}`,
+        res.hardReasons.length ? `硬约束命中：${res.hardReasons.join('；')}` : '',
+        res.summary,
+        `核心特质：${res.traits.join('、')}`,
+        `意愿 vs 适配：${res.gapBadge}${res.gapText ? '（' + res.gapText + '）' : ''}`,
+        `对“不婚谈恋爱”的态度：${res.datingBadge} — ${res.datingAttitude}`,
+        res.blindspots.length ? `交叉盲区：\n${res.blindspots.map(b => `- ${b.title}：${b.desc}`).join('\n')}` : '',
+        `\n行动建议：\n${res.adviceList.map((a, i) => `${i + 1}. ${a}`).join('\n')}`
+      ].filter(Boolean).join('\n');
+
+      const showToast = () => {
+        const t = document.getElementById('copy-toast');
+        t.classList.remove('hidden');
+        setTimeout(() => t.classList.add('hidden'), 2000);
+      };
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(lines).then(showToast).catch(() => fallbackCopy(lines, showToast));
+      } else {
+        fallbackCopy(lines, showToast);
+      }
+    });
+
+    function fallbackCopy(text, cb) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        if (cb) cb();
+      } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (state.view !== 'quiz') return;
+      const q = QUESTIONS[state.currentIndex];
+      const opts = q.type === 'boolean' ? BOOL_OPTIONS : SCALE_OPTIONS;
+      const num = parseInt(e.key, 10);
+      if (!isNaN(num) && num >= 1 && num <= opts.length) {
+        selectOption(q.id, opts[num - 1].value);
+      } else if (e.key === 'ArrowLeft' && state.currentIndex > 0) {
+        state.currentIndex--;
+        saveState();
+        renderQuestion();
+      } else if (e.key === 'ArrowRight') {
+        document.getElementById('btn-next').click();
+      }
+    });
+
+    loadSavedState();
+    updateHomeButtons();
+  </script>
+</body>
+</html>
